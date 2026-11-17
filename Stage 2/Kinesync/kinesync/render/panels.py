@@ -188,11 +188,15 @@ class SanaSprint(SDXLTurbo):
         self.prepare(prompts)
         pipe = self._denoiser()
         imgs = []
+        steps = int(self.cfg["steps"])
+        # diffusers' default intermediate timestep (1.3) is defined only for 2-step sampling; any other step
+        # count (the portal's 4-step "quality" option, or 1) must turn it off or the pipeline refuses to run.
+        extra = {} if steps == 2 else {"intermediate_timesteps": None}
         for p, s in zip(prompts, seeds):                   # prompts differ in token length: one at a time
             pe, mask = self.embeds[full_prompt(p, self.cfg)]
             out = pipe(prompt_embeds=pe[None].to("cuda"), prompt_attention_mask=mask[None].to("cuda"),
-                       num_inference_steps=self.cfg["steps"], width=self.cfg["size"], height=self.cfg["size"],
-                       use_resolution_binning=False, generator=self.torch.Generator("cpu").manual_seed(s))
+                       num_inference_steps=steps, width=self.cfg["size"], height=self.cfg["size"],
+                       use_resolution_binning=False, generator=self.torch.Generator("cpu").manual_seed(s), **extra)
             imgs.append(out.images[0])
         size = self.cfg.get("save_size", 512)              # stored like SDXL-Turbo's, so sheets stay small
         imgs = [im.resize((size, size)) for im in imgs]
