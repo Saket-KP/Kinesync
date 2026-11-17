@@ -1,0 +1,12 @@
+{
+ "threshold": 0.037780174612998964,
+ "backend": "sana-sprint",
+ "n_panels": 149,
+ "source": [
+  "outputs/calib_sana/v0000_s0",
+  "outputs/calib_sana/v0150_s0",
+  "outputs/calib_sana/v0304_s0",
+  "outputs/calib_sana/v0459_s0",
+  "outputs/calib_sana/v0618_s0"
+ ]
+}

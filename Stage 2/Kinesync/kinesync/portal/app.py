@@ -111,6 +111,8 @@ def run(job: dict) -> None:
     if job["genre"] != "unknown":
         cmd += ["--genre", job["genre"]]
     cmd += ["--title", job["file_name"]]                  # uploads are stored under a hash
+    if os.environ.get("KINESYNC_PLACEHOLDER") == "1":     # set by run_portal.bat on a machine with no NVIDIA GPU
+        cmd.append("--placeholder")
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     proc = subprocess.Popen(cmd, cwd=REPO_ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                             encoding="utf-8", errors="replace", env=env)

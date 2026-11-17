@@ -1,0 +1,37 @@
+# KineSync runtime, pinned to the versions it was built and tested with (Python 3.13.5, Windows 11).
+# PyTorch is NOT listed here: run_portal.bat installs torch==2.9.1 first, from the CUDA 12.8 index when an
+# NVIDIA GPU is present and from the CPU index otherwise, so nothing below replaces it.
+numpy==2.1.3
+scipy==1.15.2
+scikit-learn==1.6.1
+pandas==2.2.3
+PyYAML==6.0.2
+pillow==11.1.0
+tqdm==4.70.1
+
+# Stage 2 lyric encoder, CLAP, SigLIP, Sana-Sprint / SDXL-Turbo
+transformers==5.22.1
+tokenizers==0.23.3
+safetensors==0.8.0
+sentence-transformers==6.2.0
+diffusers==0.42.1
+accelerate==1.15.0
+sentencepiece==0.2.3
+protobuf==7.35.1
+
+# portal
+Flask==3.1.3
+Werkzeug==3.1.8
+
+# audio extractor for uploaded songs (librosa features, Whisper lyrics)
+librosa==0.11.0
+soundfile==0.13.1
+audioread==3.0.1
+numba==0.61.2
+openai-whisper==20250625
+tiktoken==0.14.0
+more-itertools==11.2.1
+regex==2026.9.29
+
+# a bundled ffmpeg binary (Whisper and audio decoding need one); run_portal.bat puts it on PATH
+imageio-ffmpeg>=0.5

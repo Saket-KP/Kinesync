@@ -1,0 +1,11 @@
+{
+ "brightness": [
+  0.2698661188284556,
+  0.41823791464169824
+ ],
+ "saturation": [
+  0.32697969675064087,
+  0.4961463411649068
+ ],
+ "source": "train-shot tertiles of real video kinetics"
+}

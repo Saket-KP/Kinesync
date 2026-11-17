@@ -1,0 +1,11 @@
+{
+ "threshold": 0.01769426874816419,
+ "n_panels": 112,
+ "source": [
+  "outputs/calib/v0000_s0",
+  "outputs/calib/v0150_s0",
+  "outputs/calib/v0304_s0",
+  "outputs/calib/v0459_s0",
+  "outputs/calib/v0618_s0"
+ ]
+}

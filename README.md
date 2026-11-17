@@ -20,10 +20,40 @@ CS787 course project. Data: 553 music videos (35.7 h, 239 artists, 5 genres), sp
 
 ---
 
+## Try it: clone and double-click (Windows)
+
+```bash
+git clone https://github.com/Saket-KP/Kinesync.git
+```
+
+Then double-click **`run_portal.bat`** in the cloned folder. A browser tab opens at <http://127.0.0.1:7860>:
+upload a song, pick a genre, and click **Make storyboard**. Keep the black window open while you use the
+portal; close it to stop.
+
+- **First run:** the script finds Python 3.10–3.13 (install [Python 3.13](https://www.python.org/downloads/)
+  if you have none, ticking *Add python.exe to PATH*). It creates `.venv` in the folder and installs the
+  pinned packages from `requirements.txt`, including PyTorch with CUDA when an NVIDIA GPU is present and a
+  bundled ffmpeg. That's about 3 GB of downloads and 5–15 minutes, once.
+- **First song:** the AI models download from Hugging Face (Sana-Sprint 1.6B, CLAP, SigLIP, MiniLM and
+  Whisper base, about 10 GB, once; no account needed). After that, a 3-minute song takes about 5–8 minutes
+  for one storyboard on a 4 GB laptop GPU.
+- **Without an NVIDIA GPU**, everything runs except drawing: the panels are text placeholders.
+- Everything the portal needs is in the repository: the trained Stage 1 and Stage 2 weights, the
+  calibrated cut threshold and the small caches (see below). The dataset itself is not needed to make
+  storyboards for new songs.
+- `run_portal.bat setup` only sets up (or repairs) the environment. To use a Python environment you
+  already have, set `KINESYNC_PYTHON` to its `python.exe` before running the script.
+
+---
+
 ## Repository layout
 
 ```
-Kinesync-Final/
+Kinesync/
+├── run_portal.bat          double-click: sets up .venv on the first run, then starts the portal
+├── requirements.txt        pinned packages (PyTorch is installed separately by run_portal.bat)
+├── weights/stage1/         the released Stage 1 checkpoint (weights only) and its cut threshold
+│
 ├── data_processing/        Data team: video download, audio/video feature extraction, shot labelling
 │   ├── download_videos.py      builds the candidate list and downloads videos (yt-dlp, ≤480p)
 │   ├── kinesync/               extract_audio, extract_video (cut detection), label_shots (CLIP tags), whisper_worker
@@ -53,19 +83,29 @@ Kinesync-Final/
     └── tests/              pytest suite
 ```
 
-## What is not in the repository
+## Weights and data
 
-These are git-ignored: too large for GitHub, not ours to republish, or containing lyrics. Put them at
-these paths before running anything.
+**In the repository** (enough to make storyboards for any new song). The folders these live in are
+git-ignored, so these files were added with `git add -f`; do the same to update them:
+
+| What | Path | Size |
+|---|---|---|
+| Stage 1 checkpoint, step 20,000, weights only (no optimizer state) | `weights/stage1/best.pt` | 40 MB |
+| Its cut threshold, calibrated on 20 val songs | `weights/stage1/best_threshold.json` | — |
+| Stage 2 ensembles used by the portal: self-attention and cross-attention | `Stage 2/Kinesync/checkpoints/stage2/{final,cross}/{seed1234,seed1,seed2,d128}.pt` | 8 files, 106 MB |
+| Small caches: CLAP context, palette tertiles, redraw thresholds (numbers only) | `Stage 2/Kinesync/cache/` | < 100 KB |
+
+A local training run in `runs/stage1_w30/` takes priority over `weights/stage1/best.pt`.
+
+**Not in the repository** (git-ignored: too large, not ours to republish, or containing lyrics). Needed only
+to train, to evaluate, or to run songs from the dataset by id (`--video_id`):
 
 | What | Where it goes | Size |
 |---|---|---|
 | Release features, one `.npz` per video | `data_v2/features/` (Stage 1) **and** `Stage 2/Kinesync/features/` (Stage 2) | 553 files |
 | Release shots and lyrics | `Stage 2/Kinesync/shots/`, `Stage 2/Kinesync/lyrics/` | 553 + 553 files |
-| Stage 1 checkpoint | `runs/stage1_w30/best.pt` | 126 MB |
-| Stage 2 checkpoints | `Stage 2/Kinesync/checkpoints/stage2/{final,cross,strict}/{seed1234,seed1,seed2,d128}.pt` | 12 × 12 MB |
-
-<!-- TODO: add the shared-drive link for the data release and the checkpoints here. -->
+| Full Stage 1 training checkpoint (with optimizer state, for resuming) | `runs/stage1_w30/best.pt`, `last.pt` | 126 MB each |
+| The "strict" Stage 2 ensemble | `Stage 2/Kinesync/checkpoints/stage2/strict/` | 4 files |
 
 Instead of copying the release into `Stage 2/Kinesync/`, you can point Stage 2 at a folder that holds the
 full release (`features/`, `shots/`, `lyrics/`, `splits.csv`, `stats/`, `vocab/`):
@@ -78,19 +118,20 @@ Tested on Windows 11, Python 3.13.5, an RTX 3050 laptop GPU (4 GB) and CUDA 12.8
 4 GB; the full pipeline peaks at about 3.2 GB of GPU memory. Exact model revisions and library versions
 are pinned in [`Stage 2/Kinesync/configs/versions.yaml`](Stage%202/Kinesync/configs/versions.yaml).
 
+On Windows, `run_portal.bat setup` does all of this. By hand (any OS):
+
 ```bash
 python -m venv .venv
-.venv/Scripts/python.exe -m pip install "torch==2.9.1+cu128" --index-url https://download.pytorch.org/whl/cu128
-.venv/Scripts/python.exe -m pip install numpy scipy scikit-learn pandas pyyaml pillow pytest \
-    transformers sentence-transformers diffusers accelerate sentencepiece protobuf flask tqdm librosa
+.venv/Scripts/python.exe -m pip install torch==2.9.1 --index-url https://download.pytorch.org/whl/cu128
+.venv/Scripts/python.exe -m pip install -r requirements.txt pytest
 ```
 
-(Use the `cuXXX` build of PyTorch that matches your GPU driver.) On Linux/macOS the interpreter is
+(Use the `cuXXX` build of PyTorch that matches your GPU driver, or `/whl/cpu` without a GPU. Install
+PyTorch first so nothing in `requirements.txt` replaces it.) On Linux/macOS the interpreter is
 `.venv/bin/python`. The commands below write `python` for the environment's interpreter.
 
-New songs (`--audio`, the portal) also need `ffmpeg` on PATH and Whisper:
-`pip install --no-deps openai-whisper` then `pip install tiktoken more-itertools` (`--no-deps` keeps it from
-replacing the CUDA PyTorch).
+New songs (`--audio`, the portal) need an `ffmpeg` on PATH. `run_portal.bat` copies the one bundled with
+`imageio-ffmpeg` into `.venv/Scripts/`.
 
 The first run downloads the panel model, Sana-Sprint 1.6B, plus SigLIP, CLAP and MiniLM from Hugging Face.
 Build the lyric-embedding cache once:
@@ -114,9 +155,10 @@ python -m kinesync.pipeline --audio path/to/song.mp3 --genre pop --n_samples 3 -
 
 This runs the whole chain:
 
-1. **Stage 1** loads `runs/stage1_w30/best.pt` and generates the song's timeline (cuts plus 4 motion and
-   colour channels at 25 fps). The first time a checkpoint is used, it sets the cut threshold on 20 **val**
-   songs so the generated cut rate matches the real one, and caches it in `runs/stage1_w30/best_threshold.json`.
+1. **Stage 1** loads its checkpoint (`runs/stage1_w30/best.pt` if you trained one, else the released
+   `weights/stage1/best.pt`) and generates the song's timeline (cuts plus 4 motion and colour channels at
+   25 fps). The cut threshold is set on 20 **val** songs so the generated cut rate matches the real one,
+   and cached next to the checkpoint as `best_threshold.json`; the released one ships with its threshold.
 2. **Stage 2** samples the content of every shot from the music, the lyrics and Stage 1's timeline.
 3. **Render**: one panel per shot (Sana-Sprint, about 4 s per panel on a 4 GB GPU).
 4. **Output**: the storyboard sheet and the cut list.

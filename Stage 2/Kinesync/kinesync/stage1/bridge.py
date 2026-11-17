@@ -33,8 +33,10 @@ import numpy as np
 from kinesync.common import REPO_ROOT, data_root, load_features
 
 FINAL_ROOT = REPO_ROOT.parent.parent          # Kinesync-Final/, which holds timeline/ and common/
+# A local training run (runs/, git-ignored) wins; weights/stage1/best.pt is the released checkpoint that
+# ships with the repo (step 20,000 of stage1_w30, weights only, with its val-calibrated cut threshold).
 DEFAULT_CKPTS = ("runs/stage1_w30/best.pt", "runs/stage1_w30/last.pt", "runs/stage1/best.pt",
-                 "runs/stage1/last.pt")
+                 "runs/stage1/last.pt", "weights/stage1/best.pt")
 N_CALIB = 20                                  # val songs used to calibrate the cut threshold (as evaluate.py)
 
 
